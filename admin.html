@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#07110d"><title>إدارة LAMMA</title><link rel="stylesheet" href="style.css"></head>
+<body class="admin-body">
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">L</span><span>LAMMA<small>لوحة الإدارة</small></span></a><a class="login-link" href="index.html">العودة للموقع</a></header>
+<main class="admin-wrap">
+  <div class="admin-title"><div><span class="eyebrow">CONTROL CENTER</span><h1>لوحة <em>الإدارة</em></h1><p>إدارة اللاعبين والبطولات والمباريات والجوائز.</p></div><span class="demo-badge" id="adminState">التحقق من الصلاحية</span></div>
+  <section class="admin-panel" id="adminLogin">
+    <h2>دخول المشرف</h2><p>سجّل الدخول بحساب Google، ثم أدخل رمز صلاحية الإدارة. الرمز يتحقق منه الخادم ولا يُحفظ داخل ملفات الموقع.</p>
+    <button class="google-login-btn" id="adminGoogle" type="button">المتابعة باستخدام Google</button>
+    <div class="inline-form"><input id="adminCode" type="password" autocomplete="off" placeholder="رمز صلاحية الإدارة"><button class="btn primary" id="verifyAdmin" type="button">تحقق وتفعيل</button></div>
+    <p id="adminMessage" class="hint" role="status" aria-live="polite">يجب تفعيل Firebase Functions وFirestore قبل استخدام لوحة الإدارة.</p>
+  </section>
+  <div id="adminApp" hidden>
+    <div class="admin-grid">
+      <aside class="admin-nav"><b>القائمة الرئيسية</b><a href="#overview">نظرة عامة</a><a href="#players">اللاعبون</a><a href="#tournaments">البطولات</a><a href="#matches">المباريات</a><a href="#prizes">الجوائز</a><button class="btn ghost" id="adminLogout" type="button">تسجيل الخروج</button></aside>
+      <div class="admin-content" id="overview">
+        <div class="metric-grid"><div class="metric"><span>اللاعبون</span><b id="totalPlayers">0</b><small>حسابات Google المسجلة</small></div><div class="metric"><span>البطولات</span><b id="totalTournaments">0</b><small>منشورة في المنصة</small></div><div class="metric"><span>المباريات</span><b id="totalMatches">0</b><small>سجلات المباريات</small></div></div>
+        <section class="admin-panel" id="players"><h2>إدارة اللاعبين</h2><p>تعديل نقاط اللاعب. لا يمكن للاعب تعديل نقاطه من حسابه.</p><div id="playersList" class="admin-data-list">جارٍ التحميل...</div></section>
+        <section class="admin-panel" id="tournaments"><h2>إضافة بطولة</h2><div class="inline-form"><input id="tournamentTitle" placeholder="اسم البطولة"><input id="tournamentGame" placeholder="اللعبة"><input id="tournamentDate" type="date"><button class="btn primary" id="addTournament" type="button">نشر البطولة</button></div><div id="tournamentList" class="admin-data-list"></div></section>
+        <section class="admin-panel" id="matches"><h2>تسجيل مباراة للاعب</h2><div class="inline-form"><input id="matchUid" placeholder="UID اللاعب"><input id="matchTitle" placeholder="اسم المباراة / اللعبة"><input id="matchResult" placeholder="النتيجة"><input id="matchPoints" type="number" min="0" placeholder="النقاط"><button class="btn primary" id="addMatch" type="button">إضافة</button></div><p class="hint">يمكنك نسخ UID اللاعب من قائمة اللاعبين.</p><div id="matchList" class="admin-data-list"></div></section>
+        <section class="admin-panel" id="prizes"><h2>إضافة جائزة</h2><div class="inline-form"><input id="prizeTitle" placeholder="اسم الجائزة"><input id="prizeDescription" placeholder="وصف الجائزة"><button class="btn primary" id="addPrize" type="button">نشر الجائزة</button></div><div id="prizeList" class="admin-data-list"></div></section>
+      </div>
+    </div>
+  </div>
+</main><script type="module" src="admin.js"></script></body></html>
