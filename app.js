@@ -4,7 +4,9 @@ let sessionToken = localStorage.getItem("lamma_session") || "";
 let currentUser = null;
 let installPrompt = null;
 
+const API_BASE = (window.LAMMA_API_BASE || "").replace(/\\/$/, "");
 async function api(url, options={}) {
+  url = API_BASE + url;
   const headers = { "Content-Type":"application/json", ...(options.headers||{}) };
   if (sessionToken) headers.Authorization = `Bearer ${sessionToken}`;
   const response = await fetch(url, {...options, headers});
@@ -36,7 +38,27 @@ async function loadTournaments() {
       try { const result = await api(`/api/tournaments/${btn.dataset.join}/join`, {method:"POST",body:"{}"}); toast(result.message); await loadTournaments(); }
       catch(e) { toast(e.message); btn.disabled=false; }
     }));
-  } catch(e) { $("#tournamentGrid").innerHTML = `<div class="loading">${escapeHtml(e.message)}</div>`; }
+  } catch(e) {
+    const demo = [
+      {id:1,title:"ليلة التحدي",game:"Free Fire",mode:"Squad • 4 لاعبين",prize:"نقاط LAMMA",status:"registration",players:18,max_players:48},
+      {id:2,title:"ملوك الساحة",game:"PUBG Mobile",mode:"Squad • 4 لاعبين",prize:"نقاط LAMMA",status:"registration",players:32,max_players:64},
+      {id:3,title:"ديربي الأبطال",game:"eFootball",mode:"1 ضد 1",prize:"نقاط LAMMA",status:"soon",players:0,max_players:32}
+    ];
+    $("#statTournaments").textContent = "03";
+    $("#tournamentGrid").innerHTML = demo.map(t => {
+      const pct = Math.min(100, Math.round(t.players / t.max_players * 100));
+      const open = t.status === "registration";
+      return `<article class="tournament-card">
+        <div class="card-top"><span class="game-chip">${escapeHtml(t.game)}</span><span class="status ${open?"":"soon"}">${open?"عرض تجريبي":"قريباً"}</span></div>
+        <h3>${escapeHtml(t.title)}</h3><div class="mode">${escapeHtml(t.mode)}</div>
+        <div class="prize">✦ الجائزة: ${escapeHtml(t.prize)}</div>
+        <div class="progress"><span style="width:${pct}%"></span></div>
+        <div class="card-foot"><span>${t.players} / ${t.max_players} لاعب</span><span>${pct}%</span></div>
+        <button class="btn ghost join-btn" disabled>اربط الخادم للتسجيل</button>
+      </article>`;
+    }).join("");
+    toast("وضع العرض: اربط خادم LAMMA لتفعيل الحسابات والتسجيل.");
+  }
 }
 function showUser(user) {
   currentUser=user;
@@ -68,7 +90,7 @@ $("#loginBtn").addEventListener("click",login);
 $("#ctaLogin").addEventListener("click",login);
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("#installBtn").classList.remove("hidden");});
 $("#installBtn").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("#installBtn").classList.add("hidden");});
-if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js", {scope: "./"}).catch(()=>{}));
 loadTournaments(); restoreSession();
 
 // Configure this value with the same OAuth client ID in SETUP_AR.md.
