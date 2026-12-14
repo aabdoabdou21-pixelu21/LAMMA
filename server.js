@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express from "express";
 import { DatabaseSync } from "node:sqlite";
 import { OAuth2Client } from "google-auth-library";

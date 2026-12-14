@@ -34,15 +34,14 @@ npm start
 - التطبيق والموقع نفس الواجهة ونفس API ونفس قاعدة البيانات.
 
 ## 4) إعداد Google Login
-تسجيل Google غير مفعّل تلقائياً، لأنك تحتاج إنشاء OAuth Client من Google Cloud Console:
-1. أنشئ مشروعاً في Google Cloud Console.
-2. فعّل Google Identity / OAuth consent screen.
-3. أنشئ OAuth Client من نوع Web application.
-4. أضف النطاقات المسموح بها (Authorized JavaScript origins) مثل `http://localhost:3000` ونطاقك النهائي.
-5. ضع Client ID في متغير `GOOGLE_CLIENT_ID` داخل `.env`.
-6. افتح `public/app.js` وضع نفس Client ID في `window.LAMMA_GOOGLE_CLIENT_ID`.
 
-لا ترسل Client Secret أو كلمات المرور في المحادثة أو داخل ملفات الواجهة. لا يحتاج هذا التدفق إلى وضع Client Secret في المتصفح.
+تم وضع Google OAuth Client ID في ملف `.env` وفي واجهة الموقع مسبقاً. لكي يعمل تسجيل الدخول على عنوانك:
+1. افتح Google Cloud Console ثم APIs & Services > Credentials.
+2. افتح OAuth 2.0 Client ID المستخدم للموقع (Web application).
+3. أضف عنوان الموقع الكامل ضمن Authorized JavaScript origins، مثل `http://localhost:3000` للتجربة المحلية، وأضف نطاق الاستضافة النهائي مع HTTPS عند النشر.
+4. احفظ التغييرات، ثم أعد تشغيل الخادم.
+
+ملاحظة: ملف `.env` أصبح مضمناً ويُقرأ تلقائياً عند تشغيل الخادم. لا ترفعه إلى GitHub ولا تشارك محتواه. لا تحتاج إلى وضع Client Secret في ملفات الواجهة.
 
 ## 5) لوحة الإدارة
 ضع بريد Google الخاص بك في `ADMIN_EMAIL` داخل `.env`. بعد تسجيل الدخول بهذا البريد، يمكن إضافة البطولات عبر API المحمي. هذه النسخة لا تحتوي بعد على واجهة إدارة مرئية كاملة.
