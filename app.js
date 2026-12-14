@@ -33,7 +33,7 @@ async function loadTournaments() {
       </article>`;
     }).join("") || '<div class="loading">لا توجد بطولات حالياً.</div>';
     document.querySelectorAll("[data-join]").forEach(btn => btn.addEventListener("click", async () => {
-      if (!sessionToken) return toast("سجّل الدخول بحساب Google أولاً.");
+      if (!sessionToken) return openAuth();
       btn.disabled = true;
       try { const result = await api(`/api/tournaments/${btn.dataset.join}/join`, {method:"POST",body:"{}"}); toast(result.message); await loadTournaments(); }
       catch(e) { toast(e.message); btn.disabled=false; }
@@ -65,53 +65,45 @@ function showUser(user) {
   $("#loginBtn").classList.toggle("hidden",!!user);
   $("#avatar").classList.toggle("hidden",!user);
   if(user?.picture) $("#avatar").src=user.picture;
-  if(user && !user.username) openUsernamePrompt();
-  else {
-    $("#usernameModal").classList.add("hidden");
-    if(user) toast(`مرحباً ${user.username || user.name} 👋`);
-  }
+  $("#authModal").classList.add("hidden");
+  if(user) toast(`مرحباً ${user.username || user.name} 👋`);
 }
-function openUsernamePrompt() {
-  $("#usernameModal").classList.remove("hidden");
-  $("#usernameInput").focus();
+let authMode = "register";
+function openAuth(mode="register") {
+  authMode=mode;
+  $("#authModal").classList.remove("hidden");
+  $("#authError").textContent="";
+  $("#authTitle").textContent=mode === "register" ? "إنشاء حساب جديد" : "تسجيل الدخول";
+  $("#authDescription").textContent=mode === "register" ? "أنشئ حسابك للانضمام إلى مجتمع LAMMA." : "أدخل بيانات حسابك للمتابعة.";
+  $("#nameField").classList.toggle("hidden",mode === "login");
+  $("#nameInput").required=mode === "register";
+  $("#passwordInput").autocomplete=mode === "register" ? "new-password" : "current-password";
+  $("#authSubmit").textContent=mode === "register" ? "إنشاء الحساب" : "دخول";
+  $("#authSwitch").textContent=mode === "register" ? "لديك حساب؟ تسجيل الدخول" : "ليس لديك حساب؟ إنشاء حساب";
+  $("#nameInput").focus();
 }
-$("#usernameForm").addEventListener("submit", async (event) => {
+$("#authSwitch").addEventListener("click",()=>openAuth(authMode === "register" ? "login" : "register"));
+$("#authClose").addEventListener("click",()=>$("#authModal").classList.add("hidden"));
+$("#authForm").addEventListener("submit", async (event)=>{
   event.preventDefault();
-  const input=$("#usernameInput");
-  const button=$("#usernameForm button[type=submit]");
-  $("#usernameError").textContent="";
-  button.disabled=true;
+  const button=$("#authSubmit"); button.disabled=true; $("#authError").textContent="";
+  const payload={email:$("#emailInput").value,password:$("#passwordInput").value};
+  if(authMode === "register") payload.name=$("#nameInput").value;
   try {
-    const result=await api("/api/profile/username",{method:"POST",body:JSON.stringify({username:input.value})});
-    showUser(result.user);
-  } catch(e) { $("#usernameError").textContent=e.message; }
+    const result=await api(authMode === "register" ? "/api/auth/register" : "/api/auth/login",{method:"POST",body:JSON.stringify(payload)});
+    sessionToken=result.token; localStorage.setItem("lamma_session",sessionToken); showUser(result.user);
+    $("#authForm").reset();
+  } catch(e) { $("#authError").textContent=e.message; }
   finally { button.disabled=false; }
 });
 async function restoreSession() {
   if(!sessionToken) return;
   try { showUser(await api("/api/me")); } catch { localStorage.removeItem("lamma_session"); sessionToken=""; }
 }
-async function login() {
-  const status = await api("/api/status");
-  if(!status.googleConfigured) return toast("Google Login غير مفعّل بعد. راجع ملف SETUP_AR.md.");
-  if(!window.google?.accounts?.id) return toast("تعذّر تحميل خدمة Google. تحقق من الإنترنت.");
-  window.google.accounts.id.initialize({
-    client_id: window.LAMMA_GOOGLE_CLIENT_ID,
-    callback: async ({credential}) => {
-      try {
-        const result=await api("/api/auth/google",{method:"POST",body:JSON.stringify({credential})});
-        sessionToken=result.token; localStorage.setItem("lamma_session",sessionToken); showUser(result.user);
-      } catch(e) { toast(e.message); }
-    }
-  });
-  window.google.accounts.id.prompt();
-}
-$("#loginBtn").addEventListener("click",login);
-$("#ctaLogin").addEventListener("click",login);
+$("#loginBtn").addEventListener("click",()=>openAuth("register"));
+$("#ctaLogin").addEventListener("click",()=>openAuth("register"));
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("#installBtn").classList.remove("hidden");});
 $("#installBtn").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("#installBtn").classList.add("hidden");});
 if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js", {scope: "./"}).catch(()=>{}));
 loadTournaments(); restoreSession();
 
-// Configure this value with the same OAuth client ID in SETUP_AR.md.
-window.LAMMA_GOOGLE_CLIENT_ID = "569361153261-1nuja05u13d244rq28kvdl4ph0grs5e3.apps.googleusercontent.com";

@@ -1,0 +1,13 @@
+LAMMA — النسخة العادية
+
+1) فك ضغط الملف.
+2) افتح مجلد LAMMA_Updated في CMD.
+3) نفّذ: npm install
+4) انسخ .env.example إلى .env.
+5) غيّر SESSION_SECRET في .env إلى قيمة عشوائية طويلة.
+6) نفّذ: npm start
+7) افتح: http://localhost:3000
+
+التسجيل بالبريد والاسم وكلمة السر فقط. لا يوجد تسجيل Google.
+قاعدة البيانات: LAMMA_Updated/data/lamma.sqlite
+يمكن فتحها عبر DB Browser for SQLite.

@@ -1,7 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import { DatabaseSync } from "node:sqlite";
-import { OAuth2Client } from "google-auth-library";
+import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,10 +10,8 @@ import fs from "node:fs";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
-const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "";
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "").toLowerCase();
 const SESSION_SECRET = process.env.SESSION_SECRET || "change-this-secret-before-deployment";
-const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);
 
 fs.mkdirSync(path.join(__dirname, "data"), { recursive: true });
 const db = new DatabaseSync(path.join(__dirname, "data", "lamma.sqlite"));
@@ -22,7 +20,7 @@ db.exec(`
   PRAGMA foreign_keys = ON;
   CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
-    google_sub TEXT UNIQUE NOT NULL,
+    google_sub TEXT UNIQUE,
     email TEXT UNIQUE NOT NULL,
     name TEXT NOT NULL,
     picture TEXT,
@@ -50,6 +48,7 @@ db.exec(`
 // Safe schema migration: preserve existing users and add username only if missing.
 const userColumns = db.prepare("PRAGMA table_info(users)").all().map(column => column.name);
 if (!userColumns.includes("username")) db.exec("ALTER TABLE users ADD COLUMN username TEXT");
+if (!userColumns.includes("password_hash")) db.exec("ALTER TABLE users ADD COLUMN password_hash TEXT");
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users(username COLLATE NOCASE) WHERE username IS NOT NULL");
 
 const count = db.prepare("SELECT COUNT(*) AS n FROM tournaments").get().n;
@@ -101,7 +100,7 @@ function requireAdmin(req, res, next) {
 }
 
 app.get("/api/status", (_req, res) => {
-  res.json({ ok: true, googleConfigured: Boolean(GOOGLE_CLIENT_ID), storage: "local-sqlite" });
+  res.json({ ok: true, auth: "email-password", storage: "local-sqlite" });
 });
 app.get("/api/tournaments", (_req, res) => {
   const rows = db.prepare("SELECT * FROM tournaments ORDER BY starts_at ASC").all();
@@ -111,44 +110,45 @@ app.get("/api/me", requireUser, (req, res) => {
   const user = db.prepare("SELECT id,email,name,username,picture,created_at FROM users WHERE id=?").get(req.user.id);
   res.json(user || null);
 });
-app.post("/api/auth/google", async (req, res) => {
-  if (!GOOGLE_CLIENT_ID) return res.status(503).json({ error: "تسجيل Google غير مفعّل بعد. أضف GOOGLE_CLIENT_ID في ملف .env." });
-  const credential = String(req.body?.credential || "");
-  if (!credential) return res.status(400).json({ error: "لم يصل رمز Google." });
+app.post("/api/auth/register", async (req, res) => {
+  const name = String(req.body?.name || "").trim();
+  const email = String(req.body?.email || "").trim().toLowerCase();
+  const password = String(req.body?.password || "");
+  if (name.length < 3 || name.length > 30) return res.status(400).json({ error: "الاسم يجب أن يكون بين 3 و30 حرفاً." });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "أدخل بريداً إلكترونياً صحيحاً." });
+  if (password.length < 8) return res.status(400).json({ error: "كلمة السر يجب أن تكون 8 أحرف على الأقل." });
   try {
-    const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: GOOGLE_CLIENT_ID });
-    const p = ticket.getPayload();
-    if (!p?.sub || !p?.email || !p.email_verified) return res.status(401).json({ error: "تعذّر التحقق من حساب Google." });
-    const id = crypto.randomUUID();
-    db.prepare(`INSERT INTO users (id,google_sub,email,name,picture)
-      VALUES (?,?,?,?,?)
-      ON CONFLICT(google_sub) DO UPDATE SET email=excluded.email,name=excluded.name,picture=excluded.picture`)
-      .run(id, p.sub, p.email.toLowerCase(), p.name || "LAMMA Player", p.picture || null);
-    const user = db.prepare("SELECT id,email,name,username,picture FROM users WHERE google_sub=?").get(p.sub);
-    const token = signSession({ id: user.id, email: user.email, exp: Date.now() + 7 * 24 * 60 * 60 * 1000 });
-    res.json({ token, user });
-  } catch {
-    res.status(401).json({ error: "فشل التحقق من تسجيل Google." });
+    const passwordHash = await bcrypt.hash(password, 12);
+    const existing = db.prepare("SELECT id,password_hash FROM users WHERE email=?").get(email);
+    let id;
+    if (existing) {
+      if (existing.password_hash) return res.status(409).json({ error: "هذا البريد مسجل مسبقاً. سجّل الدخول بدلاً من إنشاء حساب." });
+      id = existing.id;
+      db.prepare("UPDATE users SET name=?,username=?,password_hash=?,google_sub=COALESCE(google_sub,?) WHERE id=?")
+        .run(name, name, passwordHash, crypto.randomUUID(), id);
+    } else {
+      id = crypto.randomUUID();
+      db.prepare("INSERT INTO users (id,google_sub,email,name,username,password_hash) VALUES (?,?,?,?,?,?)")
+        .run(id, crypto.randomUUID(), email, name, name, passwordHash);
+    }
+    const user = db.prepare("SELECT id,email,name,username,picture,created_at FROM users WHERE id=?").get(id);
+    const token = signSession({ id, email, exp: Date.now() + 7 * 24 * 60 * 60 * 1000 });
+    res.status(201).json({ token, user });
+  } catch (error) {
+    if (String(error.message).includes("UNIQUE")) return res.status(409).json({ error: "الاسم مستخدم بالفعل، جرّب اسماً آخر." });
+    res.status(500).json({ error: "تعذّر إنشاء الحساب. حاول مجدداً." });
   }
 });
-app.post("/api/profile/username", requireUser, (req, res) => {
-  const username = String(req.body?.username || "").trim();
-  if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
-    return res.status(400).json({ error: "اسم المستخدم يجب أن يكون من 3 إلى 20 حرفاً إنجليزياً أو رقماً أو _ ." });
+app.post("/api/auth/login", async (req, res) => {
+  const email = String(req.body?.email || "").trim().toLowerCase();
+  const password = String(req.body?.password || "");
+  const userRow = db.prepare("SELECT * FROM users WHERE email=?").get(email);
+  if (!userRow?.password_hash || !(await bcrypt.compare(password, userRow.password_hash))) {
+    return res.status(401).json({ error: "البريد الإلكتروني أو كلمة السر غير صحيحة." });
   }
-  try {
-    const result = db.prepare("UPDATE users SET username=? WHERE id=? AND username IS NULL").run(username, req.user.id);
-    if (result.changes === 0) {
-      const existing = db.prepare("SELECT username FROM users WHERE id=?").get(req.user.id);
-      if (!existing) return res.status(404).json({ error: "الحساب غير موجود." });
-      if (existing.username) return res.status(409).json({ error: "اسم المستخدم محدد مسبقاً." });
-    }
-    const user = db.prepare("SELECT id,email,name,username,picture,created_at FROM users WHERE id=?").get(req.user.id);
-    res.json({ ok: true, user });
-  } catch (error) {
-    if (String(error.message).includes("UNIQUE")) return res.status(409).json({ error: "اسم المستخدم مستخدم بالفعل، اختر اسماً آخر." });
-    res.status(500).json({ error: "تعذّر حفظ اسم المستخدم." });
-  }
+  const user = db.prepare("SELECT id,email,name,username,picture,created_at FROM users WHERE id=?").get(userRow.id);
+  const token = signSession({ id: user.id, email: user.email, exp: Date.now() + 7 * 24 * 60 * 60 * 1000 });
+  res.json({ token, user });
 });
 
 app.post("/api/tournaments/:id/join", requireUser, (req, res) => {

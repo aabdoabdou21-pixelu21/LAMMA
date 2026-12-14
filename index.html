@@ -17,7 +17,7 @@
     <nav class="desktop-nav">
       <a href="#home">الرئيسية</a><a href="#tournaments">البطولات</a><a href="#games">الألعاب</a><a href="#ranking">الترتيب</a>
     </nav>
-    <div class="top-actions"><button id="installBtn" class="btn ghost hidden">تثبيت التطبيق</button><button id="loginBtn" class="btn primary">دخول Google</button><img id="avatar" class="avatar hidden" alt="الصورة الشخصية"></div>
+    <div class="top-actions"><button id="installBtn" class="btn ghost hidden">تثبيت التطبيق</button><button id="loginBtn" class="btn primary">تسجيل / دخول</button><img id="avatar" class="avatar hidden" alt="الصورة الشخصية"></div>
   </header>
 
   <main id="home" class="container">
@@ -60,20 +60,23 @@
   <footer><a class="brand" href="#"><span class="brand-mark">L</span><span>LAMMA<small>اللعبة تجمعنا</small></span></a><span>© 2026 LAMMA Community</span><span class="footer-note">صُنع بروح المنافسة 🇩🇿</span></footer>
 
   <nav class="mobile-nav"><a href="#home">⌂<small>الرئيسية</small></a><a href="#tournaments">♜<small>البطولات</small></a><a href="#games">◈<small>الألعاب</small></a><a href="#ranking">♛<small>الترتيب</small></a></nav>
-  <div id="usernameModal" class="username-modal hidden" role="dialog" aria-modal="true" aria-labelledby="usernameTitle">
-    <form id="usernameForm" class="username-panel">
+  <div id="authModal" class="username-modal hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <form id="authForm" class="username-panel">
       <div class="eyebrow">WELCOME TO LAMMA</div>
-      <h2 id="usernameTitle">اختر اسم المستخدم</h2>
-      <p>هذه الخطوة تظهر مرة واحدة فقط عند أول تسجيل دخول.</p>
-      <label for="usernameInput">اسم المستخدم</label>
-      <input id="usernameInput" name="username" type="text" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocomplete="username" placeholder="مثال: PlayerDZ" required>
-      <small>3–20 حرفاً: الإنجليزية أو الأرقام أو _</small>
-      <button class="btn primary" type="submit">حفظ ومتابعة</button>
-      <div id="usernameError" class="username-error" role="alert"></div>
+      <h2 id="authTitle">إنشاء حساب جديد</h2>
+      <p id="authDescription">أنشئ حسابك للانضمام إلى مجتمع LAMMA.</p>
+      <div id="nameField"><label for="nameInput">الاسم</label><input id="nameInput" name="name" type="text" minlength="3" maxlength="30" autocomplete="name" placeholder="اكتب اسمك" required></div>
+      <label for="emailInput">البريد الإلكتروني</label>
+      <input id="emailInput" name="email" type="email" autocomplete="email" placeholder="name@example.com" required>
+      <label for="passwordInput">كلمة السر</label>
+      <input id="passwordInput" name="password" type="password" minlength="8" autocomplete="new-password" placeholder="8 أحرف على الأقل" required>
+      <button id="authSubmit" class="btn primary" type="submit">إنشاء الحساب</button>
+      <button id="authSwitch" class="btn ghost" type="button">لديك حساب؟ تسجيل الدخول</button>
+      <button id="authClose" class="btn ghost" type="button">إغلاق</button>
+      <div id="authError" class="username-error" role="alert"></div>
     </form>
   </div>
   <div id="toast" class="toast" role="status"></div>
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="./app.js"></script>
 </body>
 </html>
