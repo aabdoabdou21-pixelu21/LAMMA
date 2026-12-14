@@ -71,23 +71,52 @@ async function restoreSession() {
   if(!sessionToken) return;
   try { showUser(await api("/api/me")); } catch { localStorage.removeItem("lamma_session"); sessionToken=""; }
 }
-async function login() {
-  const status = await api("/api/status");
-  if(!status.googleConfigured) return toast("Google Login غير مفعّل بعد. راجع ملف SETUP_AR.md.");
-  if(!window.google?.accounts?.id) return toast("تعذّر تحميل خدمة Google. تحقق من الإنترنت.");
-  window.google.accounts.id.initialize({
-    client_id: window.LAMMA_GOOGLE_CLIENT_ID,
-    callback: async ({credential}) => {
-      try {
-        const result=await api("/api/auth/google",{method:"POST",body:JSON.stringify({credential})});
-        sessionToken=result.token; localStorage.setItem("lamma_session",sessionToken); showUser(result.user);
-      } catch(e) { toast(e.message); }
-    }
-  });
-  window.google.accounts.id.prompt();
+function openLogin() {
+  $("#loginScreen").classList.remove("hidden");
+  history.replaceState(null, "", `${location.pathname}${location.search}#login`);
+  renderGoogleButton();
 }
-$("#loginBtn").addEventListener("click",login);
-$("#ctaLogin").addEventListener("click",login);
+function closeLogin() {
+  $("#loginScreen").classList.add("hidden");
+  history.replaceState(null, "", `${location.pathname}${location.search}`);
+}
+async function renderGoogleButton() {
+  const mount = $("#googleButton");
+  const message = $("#loginMessage");
+  mount.innerHTML = "";
+  try {
+    const status = await api("/api/status");
+    if (!status.googleConfigured || !window.LAMMA_GOOGLE_CLIENT_ID) {
+      message.textContent = "صفحة الدخول جاهزة. بقي إعداد Google Client ID لتمكين الزر.";
+      return;
+    }
+    if (!window.google?.accounts?.id) {
+      message.textContent = "تعذّر تحميل خدمة Google. تحقق من اتصال الإنترنت ثم أعد المحاولة.";
+      return;
+    }
+    window.google.accounts.id.initialize({
+      client_id: window.LAMMA_GOOGLE_CLIENT_ID,
+      callback: async ({credential}) => {
+        try {
+          const result = await api("/api/auth/google", {method:"POST", body:JSON.stringify({credential})});
+          sessionToken = result.token;
+          localStorage.setItem("lamma_session", sessionToken);
+          showUser(result.user);
+          closeLogin();
+        } catch(e) { message.textContent = e.message; }
+      }
+    });
+    window.google.accounts.id.renderButton(mount, {
+      type:"standard", theme:"filled_black", size:"large", shape:"pill",
+      text:"continue_with", width:280, logo_alignment:"left"
+    });
+    message.textContent = "تسجيل آمن باستخدام حساب Google فقط.";
+  } catch(e) {
+    message.textContent = "تعذّر الاتصال بالخادم. تأكد أن LAMMA يعمل على الحاسوب.";
+  }
+}
+$("#loginBtn").addEventListener("click",openLogin);
+$("#ctaLogin").addEventListener("click",openLogin);\n$("#backHome").addEventListener("click",closeLogin);\nif (location.hash === "#login") openLogin();
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("#installBtn").classList.remove("hidden");});
 $("#installBtn").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("#installBtn").classList.add("hidden");});
 if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js", {scope: "./"}).catch(()=>{}));
