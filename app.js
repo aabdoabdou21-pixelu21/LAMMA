@@ -65,8 +65,28 @@ function showUser(user) {
   $("#loginBtn").classList.toggle("hidden",!!user);
   $("#avatar").classList.toggle("hidden",!user);
   if(user?.picture) $("#avatar").src=user.picture;
-  if(user) toast(`مرحباً ${user.name} 👋`);
+  if(user && !user.username) openUsernamePrompt();
+  else {
+    $("#usernameModal").classList.add("hidden");
+    if(user) toast(`مرحباً ${user.username || user.name} 👋`);
+  }
 }
+function openUsernamePrompt() {
+  $("#usernameModal").classList.remove("hidden");
+  $("#usernameInput").focus();
+}
+$("#usernameForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const input=$("#usernameInput");
+  const button=$("#usernameForm button[type=submit]");
+  $("#usernameError").textContent="";
+  button.disabled=true;
+  try {
+    const result=await api("/api/profile/username",{method:"POST",body:JSON.stringify({username:input.value})});
+    showUser(result.user);
+  } catch(e) { $("#usernameError").textContent=e.message; }
+  finally { button.disabled=false; }
+});
 async function restoreSession() {
   if(!sessionToken) return;
   try { showUser(await api("/api/me")); } catch { localStorage.removeItem("lamma_session"); sessionToken=""; }

@@ -60,6 +60,18 @@
   <footer><a class="brand" href="#"><span class="brand-mark">L</span><span>LAMMA<small>اللعبة تجمعنا</small></span></a><span>© 2026 LAMMA Community</span><span class="footer-note">صُنع بروح المنافسة 🇩🇿</span></footer>
 
   <nav class="mobile-nav"><a href="#home">⌂<small>الرئيسية</small></a><a href="#tournaments">♜<small>البطولات</small></a><a href="#games">◈<small>الألعاب</small></a><a href="#ranking">♛<small>الترتيب</small></a></nav>
+  <div id="usernameModal" class="username-modal hidden" role="dialog" aria-modal="true" aria-labelledby="usernameTitle">
+    <form id="usernameForm" class="username-panel">
+      <div class="eyebrow">WELCOME TO LAMMA</div>
+      <h2 id="usernameTitle">اختر اسم المستخدم</h2>
+      <p>هذه الخطوة تظهر مرة واحدة فقط عند أول تسجيل دخول.</p>
+      <label for="usernameInput">اسم المستخدم</label>
+      <input id="usernameInput" name="username" type="text" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocomplete="username" placeholder="مثال: PlayerDZ" required>
+      <small>3–20 حرفاً: الإنجليزية أو الأرقام أو _</small>
+      <button class="btn primary" type="submit">حفظ ومتابعة</button>
+      <div id="usernameError" class="username-error" role="alert"></div>
+    </form>
+  </div>
   <div id="toast" class="toast" role="status"></div>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="./app.js"></script>
