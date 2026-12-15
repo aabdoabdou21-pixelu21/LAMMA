@@ -66,12 +66,7 @@ function showUser(user) {
   $("#avatar").classList.toggle("hidden",!user);
   if(user?.picture) $("#avatar").src=user.picture;
   $("#authModal").classList.add("hidden");
-  if(user) {
-    toast(`مرحباً ${user.username || user.name} 👋`);
-    api("/api/admin/overview").then(()=>$("#adminLink")?.classList.remove("hidden")).catch(()=>$("#adminLink")?.classList.add("hidden"));
-  } else {
-    $("#adminLink")?.classList.add("hidden");
-  }
+  if(user) toast(`مرحباً ${user.username || user.name} 👋`);
 }
 let authMode = "register";
 function openAuth(mode="register") {
