@@ -11,3 +11,5 @@ LAMMA — النسخة العادية
 التسجيل بالبريد والاسم وكلمة السر فقط. لا يوجد تسجيل Google.
 قاعدة البيانات: LAMMA_Updated/data/lamma.sqlite
 يمكن فتحها عبر DB Browser for SQLite.
+
+لوحة الإدارة: عيّن ADMIN_EMAIL في ملف .env إلى بريد المشرف، ثم افتح /admin.html بعد تسجيل الدخول بهذا الحساب.

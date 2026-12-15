@@ -20,7 +20,6 @@ db.exec(`
   PRAGMA foreign_keys = ON;
   CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
-    google_sub TEXT UNIQUE,
     email TEXT UNIQUE NOT NULL,
     name TEXT NOT NULL,
     picture TEXT,
@@ -124,12 +123,12 @@ app.post("/api/auth/register", async (req, res) => {
     if (existing) {
       if (existing.password_hash) return res.status(409).json({ error: "هذا البريد مسجل مسبقاً. سجّل الدخول بدلاً من إنشاء حساب." });
       id = existing.id;
-      db.prepare("UPDATE users SET name=?,username=?,password_hash=?,google_sub=COALESCE(google_sub,?) WHERE id=?")
-        .run(name, name, passwordHash, crypto.randomUUID(), id);
+      db.prepare("UPDATE users SET name=?,username=?,password_hash=? WHERE id=?")
+        .run(name, name, passwordHash, id);
     } else {
       id = crypto.randomUUID();
-      db.prepare("INSERT INTO users (id,google_sub,email,name,username,password_hash) VALUES (?,?,?,?,?,?)")
-        .run(id, crypto.randomUUID(), email, name, name, passwordHash);
+      db.prepare("INSERT INTO users (id,email,name,username,password_hash) VALUES (?,?,?,?,?)")
+        .run(id, email, name, name, passwordHash);
     }
     const user = db.prepare("SELECT id,email,name,username,picture,created_at FROM users WHERE id=?").get(id);
     const token = signSession({ id, email, exp: Date.now() + 7 * 24 * 60 * 60 * 1000 });
@@ -172,6 +171,36 @@ app.get("/api/admin/overview", requireUser, requireAdmin, (_req, res) => {
     registrations: db.prepare("SELECT COUNT(*) AS n FROM tournament_players").get().n
   });
 });
+app.get("/api/admin/users", requireUser, requireAdmin, (_req, res) => {
+  const rows = db.prepare(`SELECT id, name, username, email, created_at
+    FROM users ORDER BY created_at DESC`).all();
+  res.json(rows);
+});
+app.get("/api/admin/tournaments", requireUser, requireAdmin, (_req, res) => {
+  const rows = db.prepare(`SELECT t.*,
+    (SELECT COUNT(*) FROM tournament_players p WHERE p.tournament_id=t.id) AS registered_count
+    FROM tournaments t ORDER BY starts_at ASC`).all();
+  res.json(rows);
+});
+app.get("/api/admin/tournaments/:id/players", requireUser, requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: "معرّف البطولة غير صحيح." });
+  const rows = db.prepare(`SELECT u.id, u.name, u.email, p.joined_at
+    FROM tournament_players p JOIN users u ON u.id=p.user_id
+    WHERE p.tournament_id=? ORDER BY p.joined_at ASC`).all(id);
+  res.json(rows);
+});
+app.patch("/api/admin/tournaments/:id/status", requireUser, requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const status = String(req.body?.status || "");
+  if (!Number.isInteger(id) || id < 1 || !["registration", "soon", "live", "finished"].includes(status)) {
+    return res.status(400).json({ error: "حالة البطولة غير صحيحة." });
+  }
+  const result = db.prepare("UPDATE tournaments SET status=? WHERE id=?").run(status, id);
+  if (!result.changes) return res.status(404).json({ error: "البطولة غير موجودة." });
+  res.json({ ok: true });
+});
+
 app.post("/api/admin/tournaments", requireUser, requireAdmin, (req, res) => {
   const { title, game, mode, prize, max_players, starts_at } = req.body || {};
   if (![title, game, mode, prize, starts_at].every(v => typeof v === "string" && v.trim()) ||

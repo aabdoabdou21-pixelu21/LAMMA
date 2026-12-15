@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080b0a">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./admin.css">
+  <title>إدارة LAMMA</title>
+</head>
+<body>
+  <div class="ambient"></div>
+  <header class="topbar admin-topbar">
+    <a class="brand" href="./"><span class="brand-mark">L</span><span>LAMMA<small>لوحة المشرف</small></span></a>
+    <div class="top-actions"><a class="btn ghost" href="./">العودة للموقع</a><button id="adminRefresh" class="btn primary">تحديث البيانات</button></div>
+  </header>
+  <main class="container admin-container">
+    <section class="admin-heading"><div class="eyebrow">LAMMA CONTROL CENTER</div><h1>لوحة الإدارة</h1><p>إدارة حسابات اللاعبين والبطولات من قاعدة البيانات المحلية.</p><div id="adminNotice" class="admin-notice">جارٍ التحقق من صلاحيات المشرف...</div></section>
+    <section id="adminContent" class="hidden">
+      <div class="admin-stats">
+        <article class="admin-stat"><span>المستخدمون</span><strong id="countUsers">—</strong></article>
+        <article class="admin-stat"><span>البطولات</span><strong id="countTournaments">—</strong></article>
+        <article class="admin-stat"><span>التسجيلات</span><strong id="countRegistrations">—</strong></article>
+      </div>
+      <section class="admin-panel">
+        <div class="admin-panel-head"><div><div class="eyebrow">NEW EVENT</div><h2>إنشاء بطولة</h2></div></div>
+        <form id="createTournament" class="admin-form">
+          <label>اسم البطولة<input name="title" required maxlength="70" placeholder="مثلاً: كأس اللمة"></label>
+          <label>اللعبة<select name="game"><option>Free Fire</option><option>PUBG Mobile</option><option>eFootball</option></select></label>
+          <label>النمط<input name="mode" required placeholder="Squad • 4 لاعبين"></label>
+          <label>الجائزة<input name="prize" required placeholder="نقاط LAMMA"></label>
+          <label>عدد المقاعد<input name="max_players" type="number" min="2" max="500" value="48" required></label>
+          <label>موعد البداية<input name="starts_at" type="datetime-local" required></label>
+          <button class="btn primary" type="submit">إنشاء البطولة</button>
+        </form>
+      </section>
+      <section class="admin-panel">
+        <div class="admin-panel-head"><div><div class="eyebrow">TOURNAMENTS</div><h2>إدارة البطولات</h2></div></div>
+        <div class="table-wrap"><table><thead><tr><th>البطولة</th><th>اللعبة</th><th>المقاعد</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="tournamentRows"><tr><td colspan="5">جارٍ التحميل...</td></tr></tbody></table></div>
+      </section>
+      <section class="admin-panel">
+        <div class="admin-panel-head"><div><div class="eyebrow">PLAYERS</div><h2>الحسابات المسجلة</h2></div><span id="usersLabel" class="muted"></span></div>
+        <div class="table-wrap"><table><thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>تاريخ التسجيل</th></tr></thead><tbody id="userRows"><tr><td colspan="3">جارٍ التحميل...</td></tr></tbody></table></div>
+      </section>
+      <section class="admin-panel hidden" id="playersPanel"><div class="admin-panel-head"><div><div class="eyebrow">REGISTRATIONS</div><h2 id="playersTitle">المشاركون</h2></div><button id="closePlayers" class="btn ghost">إغلاق</button></div><div class="table-wrap"><table><thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>وقت التسجيل</th></tr></thead><tbody id="playersRows"></tbody></table></div></section>
+    </section>
+  </main>
+  <div id="adminToast" class="admin-toast" role="status"></div>
+  <script src="./admin.js"></script>
+</body>
+</html>
